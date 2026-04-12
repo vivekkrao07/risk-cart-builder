@@ -26,12 +26,20 @@ function generateReason(values: Record<string, number>, treeRisk: string): { ris
   // Business rule overrides — catch extreme cases the CART tree may miss
   let risk = treeRisk;
 
-  // Force HIGH risk if any critical threshold is breached
-  if (cs < 500 || dr > 0.60 || (cs < 600 && dr > 0.40) || (cs < 550 && ey < 2) || loanToIncome > 0.8) {
+  // Override: Force LOW if profile is clearly strong regardless of tree output
+  if (cs >= 700 && dr <= 0.30 && ey >= 5 && loanToIncome <= 0.5) {
+    risk = "Low";
+  }
+  // Override: Force HIGH if any critical threshold is breached
+  else if (cs < 500 || dr > 0.60 || (cs < 600 && dr > 0.40) || (cs < 550 && ey < 2) || loanToIncome > 0.8) {
     risk = "High";
   }
-  // Force MEDIUM if tree said Low but values are borderline
-  else if (risk === "Low" && (cs < 650 || dr > 0.35 || ey < 3 || loanToIncome > 0.5)) {
+  // Override: Downgrade to MEDIUM if tree said Low but values are borderline
+  else if (risk === "Low" && (cs < 620 || dr > 0.38 || ey < 2 || loanToIncome > 0.6)) {
+    risk = "Medium";
+  }
+  // Override: Upgrade to MEDIUM if tree said High but values aren't terrible
+  else if (risk === "High" && cs >= 600 && dr <= 0.40 && ey >= 2) {
     risk = "Medium";
   }
 
