@@ -9,6 +9,8 @@ export interface DataPoint {
   employmentYears: number;
   loanAmount: number;
   risk: "Low" | "Medium" | "High";
+  status: "Approved" | "Review" | "Rejected";
+  reason: string;
 }
 
 export interface TreeNode {
