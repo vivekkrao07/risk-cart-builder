@@ -7,12 +7,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ShieldAlert, ShieldCheck, Shield } from "lucide-react";
 
 const fields = [
-  { key: "age", label: "Age", placeholder: "30", min: 18, max: 80 },
-  { key: "income", label: "Income ($)", placeholder: "50000", min: 10000, max: 500000 },
-  { key: "debtRatio", label: "Debt Ratio", placeholder: "0.25", min: 0, max: 1, step: 0.01 },
-  { key: "creditScore", label: "Credit Score", placeholder: "700", min: 300, max: 850 },
-  { key: "employmentYears", label: "Employment Years", placeholder: "5", min: 0, max: 50 },
-  { key: "loanAmount", label: "Loan Amount ($)", placeholder: "20000", min: 1000, max: 500000 },
+  { key: "age", label: "Age (18–80)", placeholder: "30", min: 18, max: 80 },
+  { key: "income", label: "Income ₹ (50K–50L)", placeholder: "500000", min: 50000, max: 5000000 },
+  { key: "debtRatio", label: "Debt Ratio (0–1)", placeholder: "0.25", min: 0, max: 1, step: 0.01 },
+  { key: "creditScore", label: "Credit Score (300–900)", placeholder: "700", min: 300, max: 900 },
+  { key: "employmentYears", label: "Emp. Years (0–50)", placeholder: "5", min: 0, max: 50 },
+  { key: "loanAmount", label: "Loan ₹ (10K–50L)", placeholder: "200000", min: 10000, max: 5000000 },
 ];
 
 function generateReason(values: Record<string, number>, treeRisk: string): { risk: string; status: string; reason: string } {
@@ -63,7 +63,7 @@ function generateReason(values: Record<string, number>, treeRisk: string): { ris
   if (cs < 600) flags.push(`poor credit score (${cs})`);
   if (dr > 0.40) flags.push(`excessive debt ratio (${(dr * 100).toFixed(0)}%)`);
   if (ey < 2) flags.push(`insufficient employment history (${ey} years)`);
-  if (inc < 30000) flags.push(`low income ($${inc.toLocaleString()})`);
+  if (inc < 300000) flags.push(`low income (₹${inc.toLocaleString('en-IN')})`);
   if (loanToIncome > 0.5) flags.push("loan amount exceeds acceptable income ratio");
   return {
     risk,
