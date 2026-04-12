@@ -101,8 +101,7 @@ export default function RiskPredictor({ tree }: { tree: TreeNode }) {
   const config = result ? riskConfig[result.risk as keyof typeof riskConfig] : null;
 
   return (
-    <div className="rounded-lg border bg-card p-6">
-      <h3 className="text-lg font-semibold mb-4">Predict Risk</h3>
+    <div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
         {fields.map(f => (
           <div key={f.key}>
@@ -120,18 +119,18 @@ export default function RiskPredictor({ tree }: { tree: TreeNode }) {
           </div>
         ))}
       </div>
-      <Button onClick={handlePredict} className="w-full">Classify Risk</Button>
+      <Button onClick={handlePredict} className="w-full text-base py-5 font-bold">Classify Risk</Button>
       <AnimatePresence>
         {result && config && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className={`mt-4 rounded-lg border p-4 ${config.bg}`}
+            className={`mt-4 rounded-lg border p-5 ${config.bg}`}
           >
             <div className="flex items-center gap-3 mb-2">
-              <config.icon className={`w-8 h-8 ${config.color}`} />
-              <div className={`text-xl font-bold ${config.color}`}>{config.label}</div>
+              <config.icon className={`w-10 h-10 ${config.color}`} />
+              <div className={`text-2xl font-bold ${config.color}`}>{config.label}</div>
             </div>
             <p className="text-sm text-secondary-foreground leading-relaxed">{result.reason}</p>
           </motion.div>
