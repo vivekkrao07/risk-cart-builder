@@ -828,3 +828,101 @@ export const dataset: DataPoint[] = [
   { id: 800, age: 20, income: 17954, debtRatio: 0.59, creditScore: 585, employmentYears: 2, loanAmount: 19991, risk: "High", status: "Rejected", reason: "low credit (585), excessive debt (59%), minimal employment (2 years) — fails underwriting criteria" }
 
 ];
+
+const features: (keyof DataPoint)[] = ["age", "income", "debtRatio", "creditScore", "employmentYears", "loanAmount"];
+
+function giniImpurity(data: DataPoint[]): number {
+  const total = data.length;
+  if (total === 0) return 0;
+  const counts: Record<string, number> = {};
+  data.forEach(d => { counts[d.risk] = (counts[d.risk] || 0) + 1; });
+  let impurity = 1;
+  Object.values(counts).forEach(c => { impurity -= (c / total) ** 2; });
+  return impurity;
+}
+
+function getDistribution(data: DataPoint[]): Record<string, number> {
+  const counts: Record<string, number> = { Low: 0, Medium: 0, High: 0 };
+  data.forEach(d => { counts[d.risk]++; });
+  return counts;
+}
+
+function majorityClass(data: DataPoint[]): string {
+  const dist = getDistribution(data);
+  return Object.entries(dist).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function bestSplit(data: DataPoint[]): { feature: string; threshold: number; gini: number } | null {
+  let bestGini = Infinity;
+  let best: { feature: string; threshold: number; gini: number } | null = null;
+
+  for (const feat of features) {
+    const values = [...new Set(data.map(d => d[feat] as number))].sort((a, b) => a - b);
+    for (let i = 0; i < values.length - 1; i++) {
+      const threshold = (values[i] + values[i + 1]) / 2;
+      const left = data.filter(d => (d[feat] as number) <= threshold);
+      const right = data.filter(d => (d[feat] as number) > threshold);
+      const weightedGini = (left.length * giniImpurity(left) + right.length * giniImpurity(right)) / data.length;
+      if (weightedGini < bestGini) {
+        bestGini = weightedGini;
+        best = { feature: feat, threshold, gini: weightedGini };
+      }
+    }
+  }
+  return best;
+}
+
+export function buildTree(data: DataPoint[], depth = 0, maxDepth = 4): TreeNode {
+  const distribution = getDistribution(data);
+
+  if (depth >= maxDepth || giniImpurity(data) === 0 || data.length <= 2) {
+    return { label: majorityClass(data), samples: data.length, gini: giniImpurity(data), distribution };
+  }
+
+  const split = bestSplit(data);
+  if (!split) {
+    return { label: majorityClass(data), samples: data.length, gini: giniImpurity(data), distribution };
+  }
+
+  const left = data.filter(d => (d[split.feature as keyof DataPoint] as number) <= split.threshold);
+  const right = data.filter(d => (d[split.feature as keyof DataPoint] as number) > split.threshold);
+
+  return {
+    feature: split.feature,
+    threshold: split.threshold,
+    gini: giniImpurity(data),
+    samples: data.length,
+    distribution,
+    left: buildTree(left, depth + 1, maxDepth),
+    right: buildTree(right, depth + 1, maxDepth),
+  };
+}
+
+export function predict(node: TreeNode, point: Partial<DataPoint>): string {
+  if (node.label) return node.label;
+  if (!node.feature || node.threshold === undefined) return "Unknown";
+  const val = point[node.feature as keyof DataPoint] as number;
+  if (val <= node.threshold) return predict(node.left!, point);
+  return predict(node.right!, point);
+}
+
+export function getAccuracy(tree: TreeNode, data: DataPoint[]): number {
+  let correct = 0;
+  data.forEach(d => { if (predict(tree, d) === d.risk) correct++; });
+  return correct / data.length;
+}
+
+export function getFeatureImportance(tree: TreeNode): Record<string, number> {
+  const importance: Record<string, number> = {};
+  function traverse(node: TreeNode) {
+    if (node.feature) {
+      importance[node.feature] = (importance[node.feature] || 0) + node.samples * (node.gini || 0);
+      if (node.left) traverse(node.left);
+      if (node.right) traverse(node.right);
+    }
+  }
+  traverse(tree);
+  const total = Object.values(importance).reduce((a, b) => a + b, 0) || 1;
+  Object.keys(importance).forEach(k => { importance[k] = importance[k] / total; });
+  return importance;
+}
