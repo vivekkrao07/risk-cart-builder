@@ -1,0 +1,145 @@
+// CART Algorithm Implementation for Risk Factoring
+
+export interface DataPoint {
+  id: number;
+  age: number;
+  income: number;
+  debtRatio: number;
+  creditScore: number;
+  employmentYears: number;
+  loanAmount: number;
+  risk: "Low" | "Medium" | "High";
+}
+
+export interface TreeNode {
+  feature?: string;
+  threshold?: number;
+  label?: string;
+  gini?: number;
+  samples: number;
+  left?: TreeNode;
+  right?: TreeNode;
+  distribution: Record<string, number>;
+}
+
+// Sample credit risk dataset
+export const dataset: DataPoint[] = [
+  { id: 1, age: 25, income: 30000, debtRatio: 0.45, creditScore: 580, employmentYears: 1, loanAmount: 15000, risk: "High" },
+  { id: 2, age: 35, income: 65000, debtRatio: 0.20, creditScore: 720, employmentYears: 8, loanAmount: 20000, risk: "Low" },
+  { id: 3, age: 42, income: 80000, debtRatio: 0.15, creditScore: 780, employmentYears: 15, loanAmount: 25000, risk: "Low" },
+  { id: 4, age: 28, income: 40000, debtRatio: 0.38, creditScore: 620, employmentYears: 3, loanAmount: 18000, risk: "Medium" },
+  { id: 5, age: 55, income: 95000, debtRatio: 0.10, creditScore: 800, employmentYears: 25, loanAmount: 30000, risk: "Low" },
+  { id: 6, age: 23, income: 25000, debtRatio: 0.55, creditScore: 540, employmentYears: 0, loanAmount: 12000, risk: "High" },
+  { id: 7, age: 31, income: 52000, debtRatio: 0.30, creditScore: 680, employmentYears: 5, loanAmount: 22000, risk: "Medium" },
+  { id: 8, age: 45, income: 72000, debtRatio: 0.18, creditScore: 740, employmentYears: 12, loanAmount: 28000, risk: "Low" },
+  { id: 9, age: 29, income: 35000, debtRatio: 0.42, creditScore: 600, employmentYears: 2, loanAmount: 16000, risk: "High" },
+  { id: 10, age: 38, income: 58000, debtRatio: 0.25, creditScore: 700, employmentYears: 7, loanAmount: 19000, risk: "Low" },
+  { id: 11, age: 50, income: 88000, debtRatio: 0.12, creditScore: 760, employmentYears: 20, loanAmount: 35000, risk: "Low" },
+  { id: 12, age: 26, income: 32000, debtRatio: 0.48, creditScore: 560, employmentYears: 1, loanAmount: 14000, risk: "High" },
+  { id: 13, age: 33, income: 55000, debtRatio: 0.28, creditScore: 690, employmentYears: 6, loanAmount: 21000, risk: "Medium" },
+  { id: 14, age: 40, income: 70000, debtRatio: 0.22, creditScore: 730, employmentYears: 10, loanAmount: 26000, risk: "Low" },
+  { id: 15, age: 22, income: 22000, debtRatio: 0.60, creditScore: 520, employmentYears: 0, loanAmount: 10000, risk: "High" },
+  { id: 16, age: 36, income: 62000, debtRatio: 0.23, creditScore: 710, employmentYears: 9, loanAmount: 23000, risk: "Low" },
+  { id: 17, age: 27, income: 38000, debtRatio: 0.35, creditScore: 640, employmentYears: 3, loanAmount: 17000, risk: "Medium" },
+  { id: 18, age: 48, income: 85000, debtRatio: 0.14, creditScore: 770, employmentYears: 18, loanAmount: 32000, risk: "Low" },
+  { id: 19, age: 30, income: 45000, debtRatio: 0.33, creditScore: 660, employmentYears: 4, loanAmount: 20000, risk: "Medium" },
+  { id: 20, age: 24, income: 28000, debtRatio: 0.50, creditScore: 550, employmentYears: 1, loanAmount: 13000, risk: "High" },
+];
+
+const features: (keyof DataPoint)[] = ["age", "income", "debtRatio", "creditScore", "employmentYears", "loanAmount"];
+
+function giniImpurity(data: DataPoint[]): number {
+  const total = data.length;
+  if (total === 0) return 0;
+  const counts: Record<string, number> = {};
+  data.forEach(d => { counts[d.risk] = (counts[d.risk] || 0) + 1; });
+  let impurity = 1;
+  Object.values(counts).forEach(c => { impurity -= (c / total) ** 2; });
+  return impurity;
+}
+
+function getDistribution(data: DataPoint[]): Record<string, number> {
+  const counts: Record<string, number> = { Low: 0, Medium: 0, High: 0 };
+  data.forEach(d => { counts[d.risk]++; });
+  return counts;
+}
+
+function majorityClass(data: DataPoint[]): string {
+  const dist = getDistribution(data);
+  return Object.entries(dist).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function bestSplit(data: DataPoint[]): { feature: string; threshold: number; gini: number } | null {
+  let bestGini = Infinity;
+  let best: { feature: string; threshold: number; gini: number } | null = null;
+
+  for (const feat of features) {
+    const values = [...new Set(data.map(d => d[feat] as number))].sort((a, b) => a - b);
+    for (let i = 0; i < values.length - 1; i++) {
+      const threshold = (values[i] + values[i + 1]) / 2;
+      const left = data.filter(d => (d[feat] as number) <= threshold);
+      const right = data.filter(d => (d[feat] as number) > threshold);
+      const weightedGini = (left.length * giniImpurity(left) + right.length * giniImpurity(right)) / data.length;
+      if (weightedGini < bestGini) {
+        bestGini = weightedGini;
+        best = { feature: feat, threshold, gini: weightedGini };
+      }
+    }
+  }
+  return best;
+}
+
+export function buildTree(data: DataPoint[], depth = 0, maxDepth = 4): TreeNode {
+  const distribution = getDistribution(data);
+
+  if (depth >= maxDepth || giniImpurity(data) === 0 || data.length <= 2) {
+    return { label: majorityClass(data), samples: data.length, gini: giniImpurity(data), distribution };
+  }
+
+  const split = bestSplit(data);
+  if (!split) {
+    return { label: majorityClass(data), samples: data.length, gini: giniImpurity(data), distribution };
+  }
+
+  const left = data.filter(d => (d[split.feature as keyof DataPoint] as number) <= split.threshold);
+  const right = data.filter(d => (d[split.feature as keyof DataPoint] as number) > split.threshold);
+
+  return {
+    feature: split.feature,
+    threshold: split.threshold,
+    gini: giniImpurity(data),
+    samples: data.length,
+    distribution,
+    left: buildTree(left, depth + 1, maxDepth),
+    right: buildTree(right, depth + 1, maxDepth),
+  };
+}
+
+export function predict(node: TreeNode, point: Partial<DataPoint>): string {
+  if (node.label) return node.label;
+  if (!node.feature || node.threshold === undefined) return "Unknown";
+  const val = point[node.feature as keyof DataPoint] as number;
+  if (val <= node.threshold) return predict(node.left!, point);
+  return predict(node.right!, point);
+}
+
+export function getAccuracy(tree: TreeNode, data: DataPoint[]): number {
+  let correct = 0;
+  data.forEach(d => { if (predict(tree, d) === d.risk) correct++; });
+  return correct / data.length;
+}
+
+export function getFeatureImportance(tree: TreeNode): Record<string, number> {
+  const importance: Record<string, number> = {};
+  function traverse(node: TreeNode) {
+    if (node.feature) {
+      importance[node.feature] = (importance[node.feature] || 0) + node.samples * (node.gini || 0);
+      if (node.left) traverse(node.left);
+      if (node.right) traverse(node.right);
+    }
+  }
+  traverse(tree);
+  const total = Object.values(importance).reduce((a, b) => a + b, 0) || 1;
+  Object.keys(importance).forEach(k => { importance[k] = importance[k] / total; });
+  return importance;
+}
