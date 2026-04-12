@@ -52,11 +52,11 @@ export default function DataTable({ data }: { data: DataPoint[] }) {
             <TableRow key={row.id} className="hover:bg-secondary/30 transition-colors">
               <TableCell className="font-mono text-xs text-muted-foreground">{row.id}</TableCell>
               <TableCell className="font-mono text-xs">{row.age}</TableCell>
-              <TableCell className="font-mono text-xs">${row.income.toLocaleString()}</TableCell>
+              <TableCell className="font-mono text-xs">₹{row.income.toLocaleString('en-IN')}</TableCell>
               <TableCell className="font-mono text-xs">{(row.debtRatio * 100).toFixed(0)}%</TableCell>
               <TableCell className="font-mono text-xs">{row.creditScore}</TableCell>
               <TableCell className="font-mono text-xs">{row.employmentYears}</TableCell>
-              <TableCell className="font-mono text-xs">${row.loanAmount.toLocaleString()}</TableCell>
+              <TableCell className="font-mono text-xs">₹{row.loanAmount.toLocaleString('en-IN')}</TableCell>
               <TableCell>{riskBadge(row.risk)}</TableCell>
               <TableCell>{statusBadge(row.status)}</TableCell>
               <TableCell className="max-w-[200px]">
