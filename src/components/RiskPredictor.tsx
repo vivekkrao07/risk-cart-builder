@@ -85,8 +85,8 @@ export default function RiskPredictor({ tree }: { tree: TreeNode }) {
   const handlePredict = () => {
     const point: Record<string, number> = {};
     fields.forEach(f => { point[f.key] = parseFloat(values[f.key] || f.placeholder); });
-    const risk = predict(tree, point as any);
-    const { status, reason } = generateReason(point, risk);
+    const treeRisk = predict(tree, point as any);
+    const { risk, status, reason } = generateReason(point, treeRisk);
     setResult({ risk, status, reason });
   };
 
