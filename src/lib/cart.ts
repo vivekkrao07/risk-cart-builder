@@ -9,6 +9,8 @@ export interface DataPoint {
   employmentYears: number;
   loanAmount: number;
   risk: "Low" | "Medium" | "High";
+  status: "Approved" | "Review" | "Rejected";
+  reason: string;
 }
 
 export interface TreeNode {
@@ -24,26 +26,26 @@ export interface TreeNode {
 
 // Sample credit risk dataset
 export const dataset: DataPoint[] = [
-  { id: 1, age: 25, income: 30000, debtRatio: 0.45, creditScore: 580, employmentYears: 1, loanAmount: 15000, risk: "High" },
-  { id: 2, age: 35, income: 65000, debtRatio: 0.20, creditScore: 720, employmentYears: 8, loanAmount: 20000, risk: "Low" },
-  { id: 3, age: 42, income: 80000, debtRatio: 0.15, creditScore: 780, employmentYears: 15, loanAmount: 25000, risk: "Low" },
-  { id: 4, age: 28, income: 40000, debtRatio: 0.38, creditScore: 620, employmentYears: 3, loanAmount: 18000, risk: "Medium" },
-  { id: 5, age: 55, income: 95000, debtRatio: 0.10, creditScore: 800, employmentYears: 25, loanAmount: 30000, risk: "Low" },
-  { id: 6, age: 23, income: 25000, debtRatio: 0.55, creditScore: 540, employmentYears: 0, loanAmount: 12000, risk: "High" },
-  { id: 7, age: 31, income: 52000, debtRatio: 0.30, creditScore: 680, employmentYears: 5, loanAmount: 22000, risk: "Medium" },
-  { id: 8, age: 45, income: 72000, debtRatio: 0.18, creditScore: 740, employmentYears: 12, loanAmount: 28000, risk: "Low" },
-  { id: 9, age: 29, income: 35000, debtRatio: 0.42, creditScore: 600, employmentYears: 2, loanAmount: 16000, risk: "High" },
-  { id: 10, age: 38, income: 58000, debtRatio: 0.25, creditScore: 700, employmentYears: 7, loanAmount: 19000, risk: "Low" },
-  { id: 11, age: 50, income: 88000, debtRatio: 0.12, creditScore: 760, employmentYears: 20, loanAmount: 35000, risk: "Low" },
-  { id: 12, age: 26, income: 32000, debtRatio: 0.48, creditScore: 560, employmentYears: 1, loanAmount: 14000, risk: "High" },
-  { id: 13, age: 33, income: 55000, debtRatio: 0.28, creditScore: 690, employmentYears: 6, loanAmount: 21000, risk: "Medium" },
-  { id: 14, age: 40, income: 70000, debtRatio: 0.22, creditScore: 730, employmentYears: 10, loanAmount: 26000, risk: "Low" },
-  { id: 15, age: 22, income: 22000, debtRatio: 0.60, creditScore: 520, employmentYears: 0, loanAmount: 10000, risk: "High" },
-  { id: 16, age: 36, income: 62000, debtRatio: 0.23, creditScore: 710, employmentYears: 9, loanAmount: 23000, risk: "Low" },
-  { id: 17, age: 27, income: 38000, debtRatio: 0.35, creditScore: 640, employmentYears: 3, loanAmount: 17000, risk: "Medium" },
-  { id: 18, age: 48, income: 85000, debtRatio: 0.14, creditScore: 770, employmentYears: 18, loanAmount: 32000, risk: "Low" },
-  { id: 19, age: 30, income: 45000, debtRatio: 0.33, creditScore: 660, employmentYears: 4, loanAmount: 20000, risk: "Medium" },
-  { id: 20, age: 24, income: 28000, debtRatio: 0.50, creditScore: 550, employmentYears: 1, loanAmount: 13000, risk: "High" },
+  { id: 1, age: 25, income: 30000, debtRatio: 0.45, creditScore: 580, employmentYears: 1, loanAmount: 15000, risk: "High", status: "Rejected", reason: "Low credit score (580), high debt ratio (45%), minimal employment history" },
+  { id: 2, age: 35, income: 65000, debtRatio: 0.20, creditScore: 720, employmentYears: 8, loanAmount: 20000, risk: "Low", status: "Approved", reason: "Strong credit score (720), low debt ratio (20%), stable 8-year employment" },
+  { id: 3, age: 42, income: 80000, debtRatio: 0.15, creditScore: 780, employmentYears: 15, loanAmount: 25000, risk: "Low", status: "Approved", reason: "Excellent credit (780), very low debt ratio (15%), long employment tenure" },
+  { id: 4, age: 28, income: 40000, debtRatio: 0.38, creditScore: 620, employmentYears: 3, loanAmount: 18000, risk: "Medium", status: "Review", reason: "Borderline credit score (620), moderately high debt ratio (38%), short employment history — needs manual review" },
+  { id: 5, age: 55, income: 95000, debtRatio: 0.10, creditScore: 800, employmentYears: 25, loanAmount: 30000, risk: "Low", status: "Approved", reason: "Top-tier credit (800), minimal debt (10%), 25 years of stable employment" },
+  { id: 6, age: 23, income: 25000, debtRatio: 0.55, creditScore: 540, employmentYears: 0, loanAmount: 12000, risk: "High", status: "Rejected", reason: "Very low credit score (540), excessive debt ratio (55%), zero employment history" },
+  { id: 7, age: 31, income: 52000, debtRatio: 0.30, creditScore: 680, employmentYears: 5, loanAmount: 22000, risk: "Medium", status: "Review", reason: "Fair credit score (680), moderate debt ratio (30%), loan-to-income ratio slightly elevated — requires additional documentation" },
+  { id: 8, age: 45, income: 72000, debtRatio: 0.18, creditScore: 740, employmentYears: 12, loanAmount: 28000, risk: "Low", status: "Approved", reason: "Strong credit (740), low debt ratio (18%), solid 12-year work history" },
+  { id: 9, age: 29, income: 35000, debtRatio: 0.42, creditScore: 600, employmentYears: 2, loanAmount: 16000, risk: "High", status: "Rejected", reason: "Below-average credit (600), high debt ratio (42%), insufficient employment tenure for loan amount" },
+  { id: 10, age: 38, income: 58000, debtRatio: 0.25, creditScore: 700, employmentYears: 7, loanAmount: 19000, risk: "Low", status: "Approved", reason: "Good credit (700), healthy debt ratio (25%), steady 7-year employment" },
+  { id: 11, age: 50, income: 88000, debtRatio: 0.12, creditScore: 760, employmentYears: 20, loanAmount: 35000, risk: "Low", status: "Approved", reason: "Excellent credit (760), very low leverage (12%), extensive employment history" },
+  { id: 12, age: 26, income: 32000, debtRatio: 0.48, creditScore: 560, employmentYears: 1, loanAmount: 14000, risk: "High", status: "Rejected", reason: "Poor credit (560), near-50% debt ratio, only 1 year employment — high default probability" },
+  { id: 13, age: 33, income: 55000, debtRatio: 0.28, creditScore: 690, employmentYears: 6, loanAmount: 21000, risk: "Medium", status: "Review", reason: "Adequate credit (690) but approaching risk threshold, moderate debt — recommend co-signer or collateral" },
+  { id: 14, age: 40, income: 70000, debtRatio: 0.22, creditScore: 730, employmentYears: 10, loanAmount: 26000, risk: "Low", status: "Approved", reason: "Strong credit (730), manageable debt (22%), decade of stable employment" },
+  { id: 15, age: 22, income: 22000, debtRatio: 0.60, creditScore: 520, employmentYears: 0, loanAmount: 10000, risk: "High", status: "Rejected", reason: "Very poor credit (520), extreme debt ratio (60%), no employment — does not meet minimum underwriting criteria" },
+  { id: 16, age: 36, income: 62000, debtRatio: 0.23, creditScore: 710, employmentYears: 9, loanAmount: 23000, risk: "Low", status: "Approved", reason: "Good credit (710), low debt burden (23%), nearly a decade of employment" },
+  { id: 17, age: 27, income: 38000, debtRatio: 0.35, creditScore: 640, employmentYears: 3, loanAmount: 17000, risk: "Medium", status: "Review", reason: "Below-average credit (640), elevated debt ratio (35%) — conditionally approved pending income verification" },
+  { id: 18, age: 48, income: 85000, debtRatio: 0.14, creditScore: 770, employmentYears: 18, loanAmount: 32000, risk: "Low", status: "Approved", reason: "Excellent credit (770), minimal leverage (14%), long-term stable employment" },
+  { id: 19, age: 30, income: 45000, debtRatio: 0.33, creditScore: 660, employmentYears: 4, loanAmount: 20000, risk: "Medium", status: "Review", reason: "Marginal credit (660), debt ratio above comfort zone (33%) — suggest lower loan amount or longer term" },
+  { id: 20, age: 24, income: 28000, debtRatio: 0.50, creditScore: 550, employmentYears: 1, loanAmount: 13000, risk: "High", status: "Rejected", reason: "Poor credit (550), 50% debt ratio, low income relative to loan — unacceptable risk profile" },
 ];
 
 const features: (keyof DataPoint)[] = ["age", "income", "debtRatio", "creditScore", "employmentYears", "loanAmount"];
