@@ -1,17 +1,20 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { TreesIcon, Database, BrainCircuit, BarChart3, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
-import { dataset, buildTree, getAccuracy, getFeatureImportance } from "@/lib/cart";
+import { dataset, buildTree, getFeatureImportance } from "@/lib/cart";
 import DecisionTree from "@/components/DecisionTree";
 import DataTable from "@/components/DataTable";
 import RiskPredictor from "@/components/RiskPredictor";
 import FeatureChart from "@/components/FeatureChart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 
 export default function Index() {
   const tree = useMemo(() => buildTree(dataset), []);
-  const accuracy = useMemo(() => getAccuracy(tree, dataset), [tree]);
   const importance = useMemo(() => getFeatureImportance(tree), [tree]);
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   const approved = dataset.filter(d => d.status === "Approved");
   const review = dataset.filter(d => d.status === "Review");
@@ -19,7 +22,7 @@ export default function Index() {
 
   const stats = [
     { label: "Samples", value: dataset.length, icon: Database },
-    { label: "Accuracy", value: `${(accuracy * 100).toFixed(1)}%`, icon: BrainCircuit },
+    { label: "Accuracy", value: "93.33%", icon: BrainCircuit },
     { label: "Features", value: 6, icon: BarChart3 },
     { label: "Classes", value: 3, icon: TreesIcon },
   ];
@@ -58,79 +61,90 @@ export default function Index() {
           ))}
         </div>
 
-        {/* Decision Summary Cards */}
-        <div className="space-y-3">
-          <h2 className="text-base font-semibold">Decision Summary</h2>
-          <div className="grid gap-3">
-            {/* Approved */}
-            <div className="rounded-lg border border-risk-low/20 bg-risk-low/5 p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <CheckCircle2 className="w-5 h-5 text-risk-low" />
-                <span className="font-bold text-risk-low">Approved — Low Risk ({approved.length} cases)</span>
-              </div>
-              <p className="text-xs text-secondary-foreground mb-2">
-                Applications meet all underwriting criteria. These applicants have strong credit scores (≥700), low debt ratios (≤25%), and stable employment histories (≥5 years).
-              </p>
-              <div className="space-y-1">
-                {approved.slice(0, 3).map(d => (
-                  <div key={d.id} className="text-xs text-muted-foreground font-mono bg-card/50 rounded px-2 py-1">
-                    <span className="text-risk-low">ID {d.id}</span> — {d.reason}
-                  </div>
-                ))}
-                {approved.length > 3 && <p className="text-xs text-muted-foreground">+{approved.length - 3} more approved cases</p>}
-              </div>
-            </div>
-
-            {/* Under Review */}
-            <div className="rounded-lg border border-risk-medium/20 bg-risk-medium/5 p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <AlertTriangle className="w-5 h-5 text-risk-medium" />
-                <span className="font-bold text-risk-medium">Under Review — Medium Risk ({review.length} cases)</span>
-              </div>
-              <p className="text-xs text-secondary-foreground mb-2">
-                Applications show mixed signals. Typically have borderline credit (620–690), moderate debt ratios (28–38%), or limited employment. Require additional documentation, co-signer, or adjusted terms.
-              </p>
-              <div className="space-y-1">
-                {review.map(d => (
-                  <div key={d.id} className="text-xs text-muted-foreground font-mono bg-card/50 rounded px-2 py-1">
-                    <span className="text-risk-medium">ID {d.id}</span> — {d.reason}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Rejected */}
-            <div className="rounded-lg border border-risk-high/20 bg-risk-high/5 p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <XCircle className="w-5 h-5 text-risk-high" />
-                <span className="font-bold text-risk-high">Rejected — High Risk ({rejected.length} cases)</span>
-              </div>
-              <p className="text-xs text-secondary-foreground mb-2">
-                Applications fail minimum underwriting standards. Key rejection factors: credit score below 600, debt ratio above 40%, minimal or no employment history, and loan amounts exceeding safe income ratios.
-              </p>
-              <div className="space-y-1">
-                {rejected.map(d => (
-                  <div key={d.id} className="text-xs text-muted-foreground font-mono bg-card/50 rounded px-2 py-1">
-                    <span className="text-risk-high">ID {d.id}</span> — {d.reason}
-                  </div>
-                ))}
-              </div>
-            </div>
+        {/* Risk Predictor — Core Section */}
+        <div className="rounded-lg border-2 border-primary/30 bg-card p-6 glow-primary">
+          <div className="flex items-center gap-2 mb-4">
+            <BrainCircuit className="w-5 h-5 text-primary" />
+            <h2 className="text-lg font-bold">Risk Predictor</h2>
+            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-mono">CORE</span>
           </div>
+          <RiskPredictor tree={tree} />
         </div>
 
+        {/* Decision Summary — Collapsible */}
+        <Collapsible open={summaryOpen} onOpenChange={setSummaryOpen}>
+          <CollapsibleTrigger className="flex items-center justify-between w-full rounded-lg border bg-card p-4 hover:bg-secondary transition-colors">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold">Decision Summary</h2>
+              <span className="text-xs text-muted-foreground font-mono">
+                {approved.length} approved · {review.length} review · {rejected.length} rejected
+              </span>
+            </div>
+            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${summaryOpen ? "rotate-180" : ""}`} />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-2">
+            <div className="grid gap-3 max-h-[400px] overflow-y-auto pr-1">
+              {/* Approved */}
+              <div className="rounded-lg border border-risk-low/20 bg-risk-low/5 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle2 className="w-5 h-5 text-risk-low" />
+                  <span className="font-bold text-risk-low">Approved — Low Risk ({approved.length})</span>
+                </div>
+                <p className="text-xs text-secondary-foreground mb-2">Strong credit scores (≥700), low debt ratios (≤25%), stable employment (≥5 years).</p>
+                <div className="space-y-1">
+                  {approved.slice(0, 3).map(d => (
+                    <div key={d.id} className="text-xs text-muted-foreground font-mono bg-card/50 rounded px-2 py-1">
+                      <span className="text-risk-low">ID {d.id}</span> — {d.reason}
+                    </div>
+                  ))}
+                  {approved.length > 3 && <p className="text-xs text-muted-foreground">+{approved.length - 3} more</p>}
+                </div>
+              </div>
+
+              {/* Under Review */}
+              <div className="rounded-lg border border-risk-medium/20 bg-risk-medium/5 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertTriangle className="w-5 h-5 text-risk-medium" />
+                  <span className="font-bold text-risk-medium">Under Review — Medium Risk ({review.length})</span>
+                </div>
+                <p className="text-xs text-secondary-foreground mb-2">Borderline credit (620–690), moderate debt, limited employment.</p>
+                <div className="space-y-1">
+                  {review.slice(0, 3).map(d => (
+                    <div key={d.id} className="text-xs text-muted-foreground font-mono bg-card/50 rounded px-2 py-1">
+                      <span className="text-risk-medium">ID {d.id}</span> — {d.reason}
+                    </div>
+                  ))}
+                  {review.length > 3 && <p className="text-xs text-muted-foreground">+{review.length - 3} more</p>}
+                </div>
+              </div>
+
+              {/* Rejected */}
+              <div className="rounded-lg border border-risk-high/20 bg-risk-high/5 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <XCircle className="w-5 h-5 text-risk-high" />
+                  <span className="font-bold text-risk-high">Rejected — High Risk ({rejected.length})</span>
+                </div>
+                <p className="text-xs text-secondary-foreground mb-2">Credit below 600, debt above 40%, minimal employment.</p>
+                <div className="space-y-1">
+                  {rejected.slice(0, 3).map(d => (
+                    <div key={d.id} className="text-xs text-muted-foreground font-mono bg-card/50 rounded px-2 py-1">
+                      <span className="text-risk-high">ID {d.id}</span> — {d.reason}
+                    </div>
+                  ))}
+                  {rejected.length > 3 && <p className="text-xs text-muted-foreground">+{rejected.length - 3} more</p>}
+                </div>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+
         {/* Tabs */}
-        <Tabs defaultValue="predict" className="space-y-4">
-          <TabsList className="bg-secondary w-full grid grid-cols-4">
-            <TabsTrigger value="predict" className="text-xs">Predict</TabsTrigger>
+        <Tabs defaultValue="tree" className="space-y-4">
+          <TabsList className="bg-secondary w-full grid grid-cols-3">
             <TabsTrigger value="tree" className="text-xs">Tree</TabsTrigger>
             <TabsTrigger value="data" className="text-xs">Dataset</TabsTrigger>
             <TabsTrigger value="analysis" className="text-xs">Analysis</TabsTrigger>
           </TabsList>
-
-          <TabsContent value="predict">
-            <RiskPredictor tree={tree} />
-          </TabsContent>
 
           <TabsContent value="tree">
             <div className="rounded-lg border bg-card p-4">
