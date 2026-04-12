@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
-import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ShieldAlert, ShieldCheck, Shield } from "lucide-react";
 
 const fields = [
   { key: "age", label: "Age", placeholder: "30", min: 18, max: 80 },
@@ -15,23 +15,67 @@ const fields = [
   { key: "loanAmount", label: "Loan Amount ($)", placeholder: "20000", min: 1000, max: 500000 },
 ];
 
+function generateReason(values: Record<string, number>, risk: string): { status: string; reason: string } {
+  const cs = values.creditScore;
+  const dr = values.debtRatio;
+  const ey = values.employmentYears;
+  const inc = values.income;
+  const loan = values.loanAmount;
+
+  if (risk === "Low") {
+    const reasons: string[] = [];
+    if (cs >= 700) reasons.push(`Strong credit score (${cs})`);
+    else reasons.push(`Acceptable credit score (${cs})`);
+    if (dr <= 0.25) reasons.push(`low debt ratio (${(dr * 100).toFixed(0)}%)`);
+    if (ey >= 5) reasons.push(`stable ${ey}-year employment history`);
+    if (loan / inc < 0.4) reasons.push("loan-to-income ratio within safe limits");
+    return { status: "Approved", reason: reasons.join(", ") + ". Meets all underwriting criteria." };
+  }
+
+  if (risk === "Medium") {
+    const concerns: string[] = [];
+    if (cs < 700 && cs >= 600) concerns.push(`borderline credit score (${cs})`);
+    if (dr > 0.25 && dr <= 0.40) concerns.push(`moderately high debt ratio (${(dr * 100).toFixed(0)}%)`);
+    if (ey < 5) concerns.push(`limited employment history (${ey} years)`);
+    if (loan / inc > 0.35) concerns.push("elevated loan-to-income ratio");
+    return {
+      status: "Under Review",
+      reason: `Concerns: ${concerns.join(", ")}. Recommend additional documentation, co-signer, or reduced loan amount before approval.`
+    };
+  }
+
+  // High risk
+  const flags: string[] = [];
+  if (cs < 600) flags.push(`poor credit score (${cs})`);
+  if (dr > 0.40) flags.push(`excessive debt ratio (${(dr * 100).toFixed(0)}%)`);
+  if (ey < 2) flags.push(`insufficient employment history (${ey} years)`);
+  if (inc < 30000) flags.push(`low income ($${inc.toLocaleString()})`);
+  if (loan / inc > 0.5) flags.push("loan amount exceeds acceptable income ratio");
+  return {
+    status: "Rejected",
+    reason: `Risk factors: ${flags.join(", ")}. Application does not meet minimum underwriting standards.`
+  };
+}
+
 const riskConfig = {
-  Low: { icon: ShieldCheck, color: "text-risk-low", bg: "bg-risk-low/10 border-risk-low/30 glow-primary" },
-  Medium: { icon: Shield, color: "text-risk-medium", bg: "bg-risk-medium/10 border-risk-medium/30 glow-accent" },
-  High: { icon: ShieldAlert, color: "text-risk-high", bg: "bg-risk-high/10 border-risk-high/30 glow-destructive" },
+  Low: { icon: ShieldCheck, color: "text-risk-low", bg: "bg-risk-low/10 border-risk-low/30 glow-primary", label: "APPROVED — Low Risk" },
+  Medium: { icon: Shield, color: "text-risk-medium", bg: "bg-risk-medium/10 border-risk-medium/30 glow-accent", label: "UNDER REVIEW — Medium Risk" },
+  High: { icon: ShieldAlert, color: "text-risk-high", bg: "bg-risk-high/10 border-risk-high/30 glow-destructive", label: "REJECTED — High Risk" },
 };
 
 export default function RiskPredictor({ tree }: { tree: TreeNode }) {
   const [values, setValues] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<{ risk: string; status: string; reason: string } | null>(null);
 
   const handlePredict = () => {
     const point: Record<string, number> = {};
     fields.forEach(f => { point[f.key] = parseFloat(values[f.key] || f.placeholder); });
-    setResult(predict(tree, point as any));
+    const risk = predict(tree, point as any);
+    const { status, reason } = generateReason(point, risk);
+    setResult({ risk, status, reason });
   };
 
-  const config = result ? riskConfig[result as keyof typeof riskConfig] : null;
+  const config = result ? riskConfig[result.risk as keyof typeof riskConfig] : null;
 
   return (
     <div className="rounded-lg border bg-card p-6">
@@ -60,13 +104,13 @@ export default function RiskPredictor({ tree }: { tree: TreeNode }) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className={`mt-4 rounded-lg border p-4 flex items-center gap-3 ${config.bg}`}
+            className={`mt-4 rounded-lg border p-4 ${config.bg}`}
           >
-            <config.icon className={`w-8 h-8 ${config.color}`} />
-            <div>
-              <div className={`text-xl font-bold ${config.color}`}>{result} Risk</div>
-              <div className="text-xs text-muted-foreground">Classification by CART Decision Tree</div>
+            <div className="flex items-center gap-3 mb-2">
+              <config.icon className={`w-8 h-8 ${config.color}`} />
+              <div className={`text-xl font-bold ${config.color}`}>{config.label}</div>
             </div>
+            <p className="text-sm text-secondary-foreground leading-relaxed">{result.reason}</p>
           </motion.div>
         )}
       </AnimatePresence>
