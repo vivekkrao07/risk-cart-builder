@@ -15,12 +15,25 @@ const fields = [
   { key: "loanAmount", label: "Loan Amount ($)", placeholder: "20000", min: 1000, max: 500000 },
 ];
 
-function generateReason(values: Record<string, number>, risk: string): { status: string; reason: string } {
+function generateReason(values: Record<string, number>, treeRisk: string): { risk: string; status: string; reason: string } {
   const cs = values.creditScore;
   const dr = values.debtRatio;
   const ey = values.employmentYears;
   const inc = values.income;
   const loan = values.loanAmount;
+  const loanToIncome = loan / inc;
+
+  // Business rule overrides — catch extreme cases the CART tree may miss
+  let risk = treeRisk;
+
+  // Force HIGH risk if any critical threshold is breached
+  if (cs < 500 || dr > 0.60 || (cs < 600 && dr > 0.40) || (cs < 550 && ey < 2) || loanToIncome > 0.8) {
+    risk = "High";
+  }
+  // Force MEDIUM if tree said Low but values are borderline
+  else if (risk === "Low" && (cs < 650 || dr > 0.35 || ey < 3 || loanToIncome > 0.5)) {
+    risk = "Medium";
+  }
 
   if (risk === "Low") {
     const reasons: string[] = [];
@@ -28,17 +41,18 @@ function generateReason(values: Record<string, number>, risk: string): { status:
     else reasons.push(`Acceptable credit score (${cs})`);
     if (dr <= 0.25) reasons.push(`low debt ratio (${(dr * 100).toFixed(0)}%)`);
     if (ey >= 5) reasons.push(`stable ${ey}-year employment history`);
-    if (loan / inc < 0.4) reasons.push("loan-to-income ratio within safe limits");
-    return { status: "Approved", reason: reasons.join(", ") + ". Meets all underwriting criteria." };
+    if (loanToIncome < 0.4) reasons.push("loan-to-income ratio within safe limits");
+    return { risk, status: "Approved", reason: reasons.join(", ") + ". Meets all underwriting criteria." };
   }
 
   if (risk === "Medium") {
     const concerns: string[] = [];
-    if (cs < 700 && cs >= 600) concerns.push(`borderline credit score (${cs})`);
-    if (dr > 0.25 && dr <= 0.40) concerns.push(`moderately high debt ratio (${(dr * 100).toFixed(0)}%)`);
+    if (cs < 700) concerns.push(`borderline credit score (${cs})`);
+    if (dr > 0.25) concerns.push(`moderately high debt ratio (${(dr * 100).toFixed(0)}%)`);
     if (ey < 5) concerns.push(`limited employment history (${ey} years)`);
-    if (loan / inc > 0.35) concerns.push("elevated loan-to-income ratio");
+    if (loanToIncome > 0.35) concerns.push("elevated loan-to-income ratio");
     return {
+      risk,
       status: "Under Review",
       reason: `Concerns: ${concerns.join(", ")}. Recommend additional documentation, co-signer, or reduced loan amount before approval.`
     };
@@ -50,8 +64,9 @@ function generateReason(values: Record<string, number>, risk: string): { status:
   if (dr > 0.40) flags.push(`excessive debt ratio (${(dr * 100).toFixed(0)}%)`);
   if (ey < 2) flags.push(`insufficient employment history (${ey} years)`);
   if (inc < 30000) flags.push(`low income ($${inc.toLocaleString()})`);
-  if (loan / inc > 0.5) flags.push("loan amount exceeds acceptable income ratio");
+  if (loanToIncome > 0.5) flags.push("loan amount exceeds acceptable income ratio");
   return {
+    risk,
     status: "Rejected",
     reason: `Risk factors: ${flags.join(", ")}. Application does not meet minimum underwriting standards.`
   };
